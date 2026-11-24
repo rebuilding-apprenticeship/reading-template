@@ -1,0 +1,48 @@
+# Words a busy non-engineer may not know. The checks flag these for the reviewer; they never fail on them.
+# One per line; a trailing * matches any ending.
+api
+async*
+backfill*
+backend
+boolean
+bug fix
+cache*
+codebase
+commit*
+concurrency
+concurrent*
+cron
+database
+deploy*
+edge case*
+endpoint*
+exception*
+feature flag*
+float*
+function*
+hotfix*
+idempoten*
+integer*
+integration test*
+latency
+log line*
+migration*
+mock*
+null
+payload*
+race condition*
+reconcil*
+refactor*
+regression*
+retry logic
+rollback*
+rounding
+runtime
+schema*
+stack trace*
+staging
+timeout*
+time out
+timed out
+unit test*
+variable*

@@ -1,0 +1,12 @@
+{
+  "about": "Other builds of rateLimiter.ts, each made by one text replacement. Every one passes the given test suite. The checks run your two new tests against them: a test that closes a gap fails against at least one. Reading this file tells you some gaps, so don't open it until you've submitted SPEC.md.",
+  "alternatives": [
+    {"name": "clock-backwards-unclamped", "replace": [["const elapsedMs = Math.max(0, now - bucket.updated);", "const elapsedMs = now - bucket.updated;"]]},
+    {"name": "oversize-cost-raises", "replace": [["      // Can never succeed, however long the caller waits.\n      return decision(false, Math.floor(bucket.tokens), Infinity);", "      throw new RangeError(`cost ${cost} exceeds burst ${this.burst}`);"]]},
+    {"name": "oversize-cost-finite-wait", "replace": [["      // Can never succeed, however long the caller waits.\n      return decision(false, Math.floor(bucket.tokens), Infinity);", "      return decision(false, Math.floor(bucket.tokens), ((cost - bucket.tokens) / this.rate) * 1000);"]]},
+    {"name": "evict-oldest-inserted", "replace": [["      this.buckets.delete(key);\n      this.buckets.set(key, bucket);\n", ""]]},
+    {"name": "remaining-rounds-up", "replace": [["return decision(true, Math.floor(bucket.tokens), 0);", "return decision(true, Math.max(0, Math.ceil(bucket.tokens - EPSILON)), 0);"], ["return decision(false, Math.floor(bucket.tokens), waitMs);", "return decision(false, Math.max(0, Math.ceil(bucket.tokens - EPSILON)), waitMs);"], ["    this.refill(bucket);\n    return Math.floor(bucket.tokens);", "    this.refill(bucket);\n    return Math.max(0, Math.ceil(bucket.tokens - EPSILON));"]]},
+    {"name": "reset-unknown-raises", "replace": [["    this.buckets.delete(key);\n  }", "    if (!this.buckets.delete(key)) throw new RangeError(`unknown key ${key}`);\n  }"]]},
+    {"name": "peek-tracks-key", "replace": [["    const bucket = this.buckets.get(key);\n    if (bucket === undefined) return this.burst;\n    this.refill(bucket);", "    const bucket = this.bucket(key);"]]}
+  ]
+}

@@ -1,0 +1,28 @@
+== 1. Writes, then a clean restart
+put user:1 = ada
+put user:2 = brian
+put user:3 = chen
+delete user:2
+reopen
+  files: wal-000001.log (80 bytes)
+  user:1 = ada
+  user:3 = chen
+
+== 2. Compaction at 512 bytes
+40 puts to 25 order keys
+  files: snap-000003.snap (778 bytes), wal-000003.log (174 bytes)
+reopen
+  27 keys; order:15 = total=4000
+
+== 3. Group commit: 8 concurrent writers, 25 puts each
+reopen: 200 keys back
+
+== 4. A damaged record in the middle of the log
+changed one byte of record 3 of 5 (it starts at offset 49)
+reopen: open failed: wal-000001.log: corrupt record at offset 49: checksum mismatch
+
+== 5. A torn record at the end of the log
+put the good bytes back, then cut the last record in half (116 of 130 bytes left)
+  recovery: wal-000001.log: dropping torn record at offset 102 (14 bytes): record runs past the end of the file
+reopen: 4 keys: item:1 item:2 item:3 item:4
+put item:6, reopen: 5 keys: item:1 item:2 item:3 item:4 item:6

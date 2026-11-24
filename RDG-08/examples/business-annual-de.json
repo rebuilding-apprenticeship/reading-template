@@ -1,0 +1,10 @@
+{
+  "cust": "c-2210",
+  "plan": "business",
+  "seats": 14,
+  "region": "DE",
+  "vat": "DE811907980",
+  "cycle": "y",
+  "addons": ["sso", "audit"],
+  "tenure": 30
+}

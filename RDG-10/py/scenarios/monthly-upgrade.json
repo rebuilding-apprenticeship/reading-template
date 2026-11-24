@@ -1,0 +1,9 @@
+{
+  "customer": "acme",
+  "plan": "team-m",
+  "period_start": "2026-03-01",
+  "period_end": "2026-04-01",
+  "switch_to": "business-m",
+  "today": "2026-03-11",
+  "refund_fails": false
+}

@@ -1,0 +1,218 @@
+diff --git a/tests/commentsPagination.test.ts b/tests/commentsPagination.test.ts
+new file mode 100644
+--- /dev/null
++++ b/tests/commentsPagination.test.ts
+@@ -0,0 +1,56 @@
++// Pagination of GET /projects/{key}/issues/{number}/comments.
++import assert from "node:assert/strict";
++import { afterEach, beforeEach, it } from "node:test";
++import { type Client, makeClient, stopAll } from "./helpers.ts";
++
++let client: Client;
++beforeEach(async () => {
++  client = await makeClient();
++});
++afterEach(stopAll);
++
++async function post(n: number) {
++  for (let i = 0; i < n; i++) {
++    const { status } = await client.request("POST", "/projects/WEB/issues/1/comments", "tok-bob", { body: `comment ${i}` });
++    assert.equal(status, 201);
++  }
++}
++
++it("first page has limit items and a next token", async () => {
++  await post(5);
++  const { status, body } = await client.request("GET", "/projects/WEB/issues/1/comments?limit=2", "tok-carol");
++  assert.equal(status, 200);
++  assert.deepEqual(body.items.map((c: { body: string }) => c.body), ["comment 0", "comment 1"]);
++  assert.ok(body.next);
++});
++
++it("no next token when everything fits", async () => {
++  await post(3);
++  const { body } = await client.request("GET", "/projects/WEB/issues/1/comments?limit=10", "tok-carol");
++  assert.equal(body.items.length, 3);
++  assert.equal(body.next, null);
++});
++
++it("default page size", async () => {
++  await post(3);
++  const { body } = await client.request("GET", "/projects/WEB/issues/1/comments", "tok-carol");
++  assert.equal(body.items.length, 3);
++  assert.equal(body.next, null);
++});
++
++it("desc order returns newest first", async () => {
++  await post(3);
++  const { body } = await client.request("GET", "/projects/WEB/issues/1/comments?order=desc&limit=2", "tok-carol");
++  assert.deepEqual(body.items.map((c: { body: string }) => c.body), ["comment 2", "comment 1"]);
++});
++
++it("unknown order is rejected", async () => {
++  const { status } = await client.request("GET", "/projects/WEB/issues/1/comments?order=sideways", "tok-carol");
++  assert.equal(status, 422);
++});
++
++it("garbage page token is a 400", async () => {
++  const { status, body } = await client.request("GET", "/projects/WEB/issues/1/comments?page_token=%25%25%25", "tok-carol");
++  assert.equal(status, 400);
++  assert.deepEqual(body, { error: "invalid page_token" });
++});
+diff --git a/tracker/api/comments.ts b/tracker/api/comments.ts
+--- a/tracker/api/comments.ts
++++ b/tracker/api/comments.ts
+@@ -1,9 +1,12 @@
+ // Comment endpoints.
+ import type { Context } from "../app.ts";
+ import type { Comment } from "../db/repos.ts";
+-import { response, type Request } from "../web/http.ts";
++import { BadPageToken, decodePageToken } from "../pagination.ts";
++import { HttpError, response, type Request } from "../web/http.ts";
+ import { route } from "../web/routing.ts";
+ import { idempotent, requiresRole } from "./decorators.ts";
++
++const DEFAULT_PAGE_SIZE = 50;
+ 
+ async function createComment(req: Request, ctx: Context) {
+   const number = Number(req.params.number);
+@@ -13,12 +16,30 @@
+   return response(status, commentJson(comment, req.project!.key, number, req.user!.login));
+ }
+ 
++/**
++ * One page of comments, oldest first by default.
++ *
++ * Query: limit (default 50), order (asc or desc), page_token (from the previous page's "next").
++ */
+ async function listComments(req: Request, ctx: Context) {
+   const number = Number(req.params.number);
+-  const comments = ctx.comments.listForIssue(req.project!, number, req.role!);
++  const limit = Number.parseInt(req.query.limit ?? String(DEFAULT_PAGE_SIZE), 10);
++  let after: number | null = null;
++  if ("page_token" in req.query) {
++    try {
++      after = decodePageToken(req.query.page_token);
++    } catch (err) {
++      if (err instanceof BadPageToken) throw new HttpError(400, "invalid page_token");
++      throw err;
++    }
++  }
++  const [comments, nextToken] = ctx.comments.listPage(req.project!, number, req.role!, after, limit, req.query.order ?? "asc");
+   const ids = [...new Set(comments.map((c) => c.author_id))].sort((a, b) => a - b);
+   const authors = new Map(ctx.users.byIds(ids).map((u) => [u.id, u.login]));
+-  return response(200, { items: comments.map((c) => commentJson(c, req.project!.key, number, authors.get(c.author_id)!)) });
++  return response(200, {
++    items: comments.map((c) => commentJson(c, req.project!.key, number, authors.get(c.author_id)!)),
++    next: nextToken,
++  });
+ }
+ 
+ route("POST", "/projects/{key}/issues/{number:int}/comments", requiresRole("member", idempotent(createComment)));
+diff --git a/tracker/db/repos.ts b/tracker/db/repos.ts
+--- a/tracker/db/repos.ts
++++ b/tracker/db/repos.ts
+@@ -1,4 +1,5 @@
+ // Repositories: the only code that writes SQL. Each returns plain objects with known fields.
++import type { SQLInputValue } from "node:sqlite";
+ import type { Database, Row } from "./database.ts";
+ 
+ export interface User { id: number; login: string; name: string }
+@@ -60,6 +61,7 @@
+   }
+ }
+ 
++const ORDER: Record<string, "ASC" | "DESC"> = { asc: "ASC", desc: "DESC" };
+ const ISSUE_COLUMNS = "id, project_id, number, title, status, assignee_id, comment_count, updated_at";
+ const toIssue = (r: Row): Issue => ({
+   id: Number(r.id),
+@@ -129,13 +131,20 @@
+     return { id, issue_id: issueId, author_id: authorId, body, state, created_at: now };
+   }
+ 
+-  listForIssue(issueId: number, includeHeld: boolean): Comment[] {
++  /** Comments by id (ids only grow, so this is creation order, without created_at ties). */
++  listPage(issueId: number, includeHeld: boolean, afterId: number | null, limit: number, order = "asc"): Comment[] {
++    const direction = ORDER[order]; // only ever "ASC" or "DESC"
++    let where = "issue_id = ? AND (state = 'visible' OR ?)";
++    const params: SQLInputValue[] = [issueId, includeHeld ? 1 : 0];
++    if (afterId !== null) {
++      where += direction === "ASC" ? " AND id > ?" : " AND id < ?";
++      params.push(afterId);
++    }
+     return this.db
+-      .all(
+-        "SELECT id, issue_id, author_id, body, state, created_at FROM comments " +
+-          "WHERE issue_id = ? AND (state = 'visible' OR ?) ORDER BY created_at",
+-        [issueId, includeHeld ? 1 : 0],
+-      )
++      .all(`SELECT id, issue_id, author_id, body, state, created_at FROM comments WHERE ${where} ` + `ORDER BY id ${direction} LIMIT ?`, [
++        ...params,
++        limit,
++      ])
+       .map(toComment);
+   }
+ }
+diff --git a/tracker/pagination.ts b/tracker/pagination.ts
+new file mode 100644
+--- /dev/null
++++ b/tracker/pagination.ts
+@@ -0,0 +1,21 @@
++// Opaque page tokens for list endpoints.
++//
++// A token encodes where the previous page stopped. Clients must treat it as opaque: we may change
++// what's inside without notice.
++
++export class BadPageToken extends Error {}
++
++export function encodePageToken(lastId: number): string {
++  return Buffer.from(JSON.stringify({ after: lastId })).toString("base64url");
++}
++
++export function decodePageToken(token: string): number {
++  try {
++    const data = JSON.parse(Buffer.from(token, "base64url").toString("utf8"));
++    const after = Number(data.after);
++    if (!Number.isInteger(after)) throw new Error("not an integer");
++    return after;
++  } catch {
++    throw new BadPageToken(token);
++  }
++}
+diff --git a/tracker/services/comments.ts b/tracker/services/comments.ts
+--- a/tracker/services/comments.ts
++++ b/tracker/services/comments.ts
+@@ -3,12 +3,14 @@
+ import type { Database } from "../db/database.ts";
+ import type { Comment, CommentRepo, IssueRepo, Project, User } from "../db/repos.ts";
+ import type { Log } from "../logs.ts";
++import { encodePageToken } from "../pagination.ts";
+ import { Invalid, NotFound } from "./errors.ts";
+ import type { EventBus } from "./events.ts";
+ import { transactional } from "./tx.ts";
+ 
+ const MENTION = /(?<![\w@])@([a-z][a-z0-9-]{1,30})/gi;
+ const LINK = /\bhttps?:\/\//i;
++const ORDERS = ["asc", "desc"];
+ 
+ export class CommentService {
+   private readonly db: Database;
+@@ -56,10 +58,16 @@
+     return comment;
+   }
+ 
+-  listForIssue(project: Project, number: number, role: string): Comment[] {
++  /** One page of comments, and the token for the next page (null on the last page). */
++  listPage(project: Project, number: number, role: string, after: number | null, limit: number, order = "asc"): [Comment[], string | null] {
++    if (!ORDERS.includes(order)) throw new Invalid(`order must be one of ${ORDERS.join(", ")}`);
+     const issue = this.issues.getByNumber(project.id, number);
+     if (issue === null) throw new NotFound(`no issue ${project.key}-${number}`);
+-    return this.comments.listForIssue(issue.id, role === "maintainer");
++    // Fetch one extra row: if it's there, there is another page.
++    const rows = this.comments.listPage(issue.id, role === "maintainer", after, limit + 1, order);
++    const hasMore = rows.length > limit;
++    const nextToken = hasMore ? encodePageToken(rows[rows.length - 1].id) : null;
++    return [rows.slice(0, limit), nextToken];
+   }
+ 
+   private moderationState(project: Project, role: string, text: string): "visible" | "held" {

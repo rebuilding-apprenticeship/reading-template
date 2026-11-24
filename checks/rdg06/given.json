@@ -1,0 +1,27 @@
+{
+ "py": {
+  "crmsync/__init__.py": "19796bed3f8deb7b8e740eb4e831dd41143fede15f0bceb5eccfd5668f55f829",
+  "crmsync/client.py": "a8f4da30711e50de8fd662b14376dbc09b3ca862573bf37fec9220f6d95d7f2b",
+  "crmsync/ratelimit.py": "c44bb7031e7f0bc335d1f4bd4ea41bb0042a71a6f8fa4372703ff9f346579ffd",
+  "crmsync/scheduler.py": "5c9b698aedb6150d9dd3989bef1e937da5e973411e73d25a1280d847cf9c2818",
+  "crmsync/store.py": "22492d17b4609b638032720d4f2eaa63fdbfe036218e10afd8ea4ee81a225381",
+  "crmsync/sync.py": "8051b3a9ad66bbf0aca5fceed8cdb6a5f8406be591f40dd2f825fc80a0436f38",
+  "sandbox/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "sandbox/fake_crm.py": "77fbd618da603307bddb1ab1cac172c9534270060ae35b55e0898ed95c7c0b0a",
+  "tests/conftest.py": "2ab0d77451a2dcd788bf0bf36e6757d08bfa0b5c5e68dee181b1a4bd754275ca",
+  "tests/test_sync.py": "6ce2dfbc7f8bc20078c168f7c9c64376258ebf50ddac8600c103b72c6b25b4f0"
+ },
+ "ts": {
+  "crmsync/client.ts": "678cf87a9ab4c7d5d1dc9f7afaee99c4385360c9a9033f892d92af6a3dad1195",
+  "crmsync/index.ts": "cc38423e1cdb877941f6e3e5ec1ea2bc8ba27006aeb484f8b0add62a85e421ce",
+  "crmsync/rateLimit.ts": "17d147aa92f518cf6f5996b541c90eff6a81180e9b5dd3ec991e97e0bc4f03d5",
+  "crmsync/scheduler.ts": "c1e56e7023881dde6611e0d85c3def4dd5f3c323ed786590da7c2c3b8bf767c5",
+  "crmsync/store.ts": "c939ec3b35825e51012ea4d698f53b25cf945a1838ed5c66e9a41ad161a96b11",
+  "crmsync/sync.ts": "049aed38a3df82370378ee50280d5f74e9653a4283b0fcf1aafadcdfeb8354f7",
+  "package.json": "0ce00e635c7b098ef6a307e609de09d4d8a839c66ec4c06777eb830482f72320",
+  "sandbox/fakeCrm.ts": "f1a17ca2a1c02ebc64c2875058dbf21a90493d585182cfbe0e2463a4df8d346b",
+  "tests/helpers.ts": "752c8b478990e4474e6f165a94a0e84633b520b4f5d832b80ecd1f7070317fb3",
+  "tests/subject.ts": "b40bfdfa3110734daf55890f7d062126fcd6bf4d0a5c3318c00cdef574830828",
+  "tests/sync.test.ts": "2d77e6d9329968ed73ad327fadbbfcdd798d7b278a4d80ac25a806ccfca0d493"
+ }
+}

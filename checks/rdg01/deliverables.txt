@@ -1,0 +1,7 @@
+RDG-01/VARIANT
+RDG-01/READING-lru.md
+RDG-01/READING-retry.md
+RDG-01/READING-tokenizer.md
+RDG-01/runs/lru.txt
+RDG-01/runs/retry.txt
+RDG-01/runs/tokenizer.txt

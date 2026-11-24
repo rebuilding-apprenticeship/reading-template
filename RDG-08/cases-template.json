@@ -1,0 +1,7 @@
+[
+  {
+    "name": "team plan, 5 seats, US, monthly",
+    "input": {"cust": "c-0001", "plan": "team", "seats": 5, "region": "US"},
+    "expected": null
+  }
+]

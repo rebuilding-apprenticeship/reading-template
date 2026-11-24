@@ -1,0 +1,13 @@
+2026-10-07T09:13:02.300Z level=info host=deploy-runner-2 comp=deploy msg="deploy started" service=orderd version=2.8.1 targets=orders-1 change=CHG-2291 by=ci
+2026-10-07T09:13:06.400Z level=info host=deploy-runner-2 comp=deploy msg="orders-1: stopping service"
+2026-10-07T09:13:16.400Z level=info host=deploy-runner-2 comp=deploy msg="orders-1: installing" version=2.8.1
+2026-10-07T09:13:22.900Z level=info host=deploy-runner-2 comp=deploy msg="orders-1: starting service" version=2.8.1
+2026-10-07T09:15:22.900Z level=info host=deploy-runner-2 comp=deploy msg="orders-1: health check failed" attempts=12 last_error="connection refused"
+2026-10-07T09:15:22.900Z level=error host=deploy-runner-2 comp=deploy msg="deploy failed" version=2.8.1
+2026-10-07T09:19:21.300Z level=info host=deploy-runner-2 comp=deploy msg="rollback started" version=2.8.0 by=oncall:priya
+2026-10-07T09:19:21.300Z level=info host=deploy-runner-2 comp=deploy msg="orders-1: installing" version=2.8.0
+2026-10-07T09:19:25.300Z level=info host=deploy-runner-2 comp=deploy msg="orders-1: starting service" version=2.8.0
+2026-10-07T09:21:00.300Z level=info host=deploy-runner-2 comp=deploy msg="orders-1: health check failed" attempts=10 last_error="connection refused"
+2026-10-07T09:21:00.300Z level=error host=deploy-runner-2 comp=deploy msg="rollback failed" version=2.8.0
+2026-10-07T09:25:23.034Z level=info host=deploy-runner-2 comp=deploy msg="orders-1: health check ok"
+2026-10-07T09:25:23.034Z level=info host=deploy-runner-2 comp=deploy msg="orders-1: back in load balancer"

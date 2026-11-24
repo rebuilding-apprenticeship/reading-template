@@ -1,0 +1,5 @@
+[
+  {"cust": "c-0001", "plan": "pro", "seats": 5, "region": "FR", "addons": ["support"]},
+  {"cust": "c-0002", "plan": "starter", "region": "NL", "tenure": 61},
+  {"cust": "c-0003", "plan": "business", "seats": 10, "api": 1200000, "region": "IE", "vat": "IE6388047V"}
+]

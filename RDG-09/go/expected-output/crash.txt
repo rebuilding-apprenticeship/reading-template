@@ -1,0 +1,53 @@
+== Crash simulation: 60 writes to 20 keys, compaction at 512 bytes (it ran 3 times)
+At each probe point of write 10 and of the first compaction, and after the last write,
+the simulator kept a picture of what a power cut there would leave on disk.
+Then it recovered the store from each picture and compared it with what was acknowledged.
+
+-- power cut at commit:buffered, during write 10
+  disk: wal-000001.log: 274 bytes, 274 synced
+  result: ok, every acknowledged write is back (8 keys)
+
+-- power cut at commit:written, during write 10
+  disk: wal-000001.log: 306 bytes, 274 synced, 16 unsynced bytes torn off
+  recovery: wal-000001.log: dropping torn record at offset 274 (16 bytes): record runs past the end of the file
+  result: ok, every acknowledged write is back (8 keys)
+
+-- power cut at commit:synced, during write 10
+  disk: wal-000001.log: 306 bytes, 306 synced
+  result: ok, every acknowledged write is back (8 keys)
+
+-- power cut at compact:rotated, during write 17
+  disk: wal-000001.log: 530 bytes, 530 synced
+  disk: wal-000002.log: 0 bytes, 0 synced
+  result: ok, every acknowledged write is back (15 keys)
+
+-- power cut at compact:snapshot-written, during write 17
+  disk: snap-000002.snap: 524 bytes, 0 synced, 262 unsynced bytes torn off
+  disk: wal-000001.log: 530 bytes, 530 synced
+  disk: wal-000002.log: 0 bytes, 0 synced
+  recovery: snap-000002.snap: incomplete snapshot (no trailer), ignoring it
+  result: ok, every acknowledged write is back (15 keys)
+
+-- power cut at compact:old-removed, during write 17
+  disk: snap-000002.snap: 524 bytes, 0 synced, 262 unsynced bytes torn off
+  disk: wal-000002.log: 0 bytes, 0 synced
+  recovery: snap-000002.snap: incomplete snapshot (no trailer), ignoring it
+  result: LOST 15 acknowledged writes
+    user:01: acknowledged v03-xxxxxxxxxx, recovered (absent)
+    user:02: acknowledged v06-xxxxxxxxxx, recovered (absent)
+    user:04: acknowledged v12-xxxxxxxxxx, recovered (absent)
+    user:05: acknowledged v15-xxxxxxxxxx, recovered (absent)
+    ... and 11 more
+
+-- power cut at end, after the last write
+  disk: snap-000004.snap: 588 bytes, 0 synced, 294 unsynced bytes torn off
+  disk: wal-000004.log: 274 bytes, 274 synced
+  recovery: snap-000004.snap: incomplete snapshot (no trailer), ignoring it
+  result: LOST 10 acknowledged writes
+    user:01: acknowledged v43-xxxxxxxxxx, recovered (absent)
+    user:02: acknowledged v46-xxxxxxxxxx, recovered (absent)
+    user:03: acknowledged v49-xxxxxxxxxx, recovered (absent)
+    user:07: acknowledged v41-xxxxxxxxxx, recovered (absent)
+    ... and 6 more
+
+SUMMARY: acknowledged writes lost at 2 of 7 power cuts: compact:old-removed, end

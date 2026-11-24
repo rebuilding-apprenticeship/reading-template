@@ -1,0 +1,12 @@
+{
+  "about": "Other builds of ratelimit.py, each made by one text replacement. Every one passes the given test suite. The checks run your two new tests against them: a test that closes a gap fails against at least one. Reading this file tells you some gaps, so don't open it until you've submitted SPEC.md.",
+  "alternatives": [
+    {"name": "clock-backwards-unclamped", "replace": [["elapsed = max(0.0, now - bucket.updated)", "elapsed = now - bucket.updated"]]},
+    {"name": "oversize-cost-raises", "replace": [["            # Can never succeed, however long the caller waits.\n            return Decision(False, math.floor(bucket.tokens), math.inf)", "            raise ValueError(f\"cost {cost} exceeds burst {self.burst}\")"]]},
+    {"name": "oversize-cost-finite-wait", "replace": [["            # Can never succeed, however long the caller waits.\n            return Decision(False, math.floor(bucket.tokens), math.inf)", "            return Decision(False, math.floor(bucket.tokens), (cost - bucket.tokens) / self.rate)"]]},
+    {"name": "evict-oldest-inserted", "replace": [["            self._buckets.move_to_end(key)\n", ""]]},
+    {"name": "remaining-rounds-up", "replace": [["return Decision(True, math.floor(bucket.tokens), 0.0)", "return Decision(True, math.ceil(bucket.tokens - _EPSILON), 0.0)"], ["return Decision(False, math.floor(bucket.tokens), wait)", "return Decision(False, math.ceil(bucket.tokens - _EPSILON), wait)"], ["        self._refill(bucket)\n        return math.floor(bucket.tokens)", "        self._refill(bucket)\n        return math.ceil(bucket.tokens - _EPSILON)"]]},
+    {"name": "reset-unknown-raises", "replace": [["self._buckets.pop(key, None)", "del self._buckets[key]"]]},
+    {"name": "peek-tracks-key", "replace": [["        bucket = self._buckets.get(key)\n        if bucket is None:\n            return self.burst\n        self._refill(bucket)", "        bucket = self._bucket(key)"]]}
+  ]
+}

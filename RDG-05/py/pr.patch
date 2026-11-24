@@ -1,0 +1,204 @@
+diff --git a/tests/test_comments_pagination.py b/tests/test_comments_pagination.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_comments_pagination.py
+@@ -0,0 +1,46 @@
++"""Pagination of GET /projects/{key}/issues/{number}/comments."""
++
++from __future__ import annotations
++
++
++def _post(client, n: int) -> None:
++    for i in range(n):
++        status, _, _ = client.request("POST", "/projects/WEB/issues/1/comments", "tok-bob", {"body": f"comment {i}"})
++        assert status == 201
++
++
++def test_first_page_has_limit_items_and_a_next_token(client):
++    _post(client, 5)
++    status, body, _ = client.request("GET", "/projects/WEB/issues/1/comments?limit=2", "tok-carol")
++    assert status == 200
++    assert [c["body"] for c in body["items"]] == ["comment 0", "comment 1"]
++    assert body["next"]
++
++
++def test_no_next_token_when_everything_fits(client):
++    _post(client, 3)
++    _, body, _ = client.request("GET", "/projects/WEB/issues/1/comments?limit=10", "tok-carol")
++    assert len(body["items"]) == 3
++    assert body["next"] is None
++
++
++def test_default_page_size(client):
++    _post(client, 3)
++    _, body, _ = client.request("GET", "/projects/WEB/issues/1/comments", "tok-carol")
++    assert len(body["items"]) == 3 and body["next"] is None
++
++
++def test_desc_order_returns_newest_first(client):
++    _post(client, 3)
++    _, body, _ = client.request("GET", "/projects/WEB/issues/1/comments?order=desc&limit=2", "tok-carol")
++    assert [c["body"] for c in body["items"]] == ["comment 2", "comment 1"]
++
++
++def test_unknown_order_is_rejected(client):
++    status, _, _ = client.request("GET", "/projects/WEB/issues/1/comments?order=sideways", "tok-carol")
++    assert status == 422
++
++
++def test_garbage_page_token_is_a_400(client):
++    status, body, _ = client.request("GET", "/projects/WEB/issues/1/comments?page_token=%%%", "tok-carol")
++    assert status == 400 and body == {"error": "invalid page_token"}
+diff --git a/tracker/api/comments.py b/tracker/api/comments.py
+--- a/tracker/api/comments.py
++++ b/tracker/api/comments.py
+@@ -2,9 +2,12 @@
+ 
+ from __future__ import annotations
+ 
+-from ..web.http import Response
++from ..pagination import BadPageToken, decode_page_token
++from ..web.http import HttpError, Response
+ from ..web.routing import route
+ from .decorators import idempotent, requires_role
++
++DEFAULT_PAGE_SIZE = 50
+ 
+ 
+ @route("POST", "/projects/{key}/issues/{number:int}/comments")
+@@ -20,9 +23,23 @@
+ @route("GET", "/projects/{key}/issues/{number:int}/comments")
+ @requires_role("viewer")
+ def list_comments(req, ctx):
+-    comments = ctx.comments.list_for_issue(req.project, req.params["number"], req.role)
++    """One page of comments, oldest first by default.
++
++    Query: limit (default 50), order (asc or desc), page_token (from the previous page's "next").
++    """
++    limit = int(req.query.get("limit", DEFAULT_PAGE_SIZE))
++    try:
++        after = decode_page_token(req.query["page_token"]) if "page_token" in req.query else None
++    except BadPageToken:
++        raise HttpError(400, "invalid page_token") from None
++    comments, next_token = ctx.comments.list_page(
++        req.project, req.params["number"], req.role, after=after, limit=limit, order=req.query.get("order", "asc")
++    )
+     authors = {u.id: u.login for u in ctx.users.by_ids(sorted({c.author_id for c in comments}))}
+-    return Response(200, {"items": [comment_json(c, req.project.key, req.params["number"], authors[c.author_id]) for c in comments]})
++    return Response(200, {
++        "items": [comment_json(c, req.project.key, req.params["number"], authors[c.author_id]) for c in comments],
++        "next": next_token,
++    })
+ 
+ 
+ def comment_json(comment, project_key: str, number: int, author_login: str) -> dict:
+diff --git a/tracker/db/repos.py b/tracker/db/repos.py
+--- a/tracker/db/repos.py
++++ b/tracker/db/repos.py
+@@ -90,6 +90,7 @@
+         return (Project(*row[:4]), row[4]) if row else None
+ 
+ 
++_ORDER = {"asc": "ASC", "desc": "DESC"}
+ _ISSUE_COLUMNS = "id, project_id, number, title, status, assignee_id, comment_count, updated_at"
+ 
+ 
+@@ -135,11 +136,19 @@
+         )
+         return Comment(comment_id, issue_id, author_id, body, state, now)
+ 
+-    def list_for_issue(self, issue_id: int, include_held: bool) -> list[Comment]:
++    def list_page(self, issue_id: int, include_held: bool, after_id: int | None, limit: int,
++                  order: str = "asc") -> list[Comment]:
++        """Comments by id (ids only grow, so this is creation order, without created_at ties)."""
++        direction = _ORDER[order]  # only ever "ASC" or "DESC"
++        where = "issue_id = ? AND (state = 'visible' OR ?)"
++        params: list[object] = [issue_id, 1 if include_held else 0]
++        if after_id is not None:
++            where += " AND id > ?" if direction == "ASC" else " AND id < ?"
++            params.append(after_id)
+         rows = self._db.all(
+-            "SELECT id, issue_id, author_id, body, state, created_at FROM comments "
+-            "WHERE issue_id = ? AND (state = 'visible' OR ?) ORDER BY created_at",
+-            (issue_id, 1 if include_held else 0),
++            f"SELECT id, issue_id, author_id, body, state, created_at FROM comments WHERE {where} "
++            f"ORDER BY id {direction} LIMIT ?",
++            (*params, limit),
+         )
+         return [Comment(*r) for r in rows]
+ 
+diff --git a/tracker/pagination.py b/tracker/pagination.py
+new file mode 100644
+--- /dev/null
++++ b/tracker/pagination.py
+@@ -0,0 +1,29 @@
++"""Opaque page tokens for list endpoints.
++
++A token encodes where the previous page stopped. Clients must treat it as opaque: we may change
++what's inside without notice.
++"""
++
++from __future__ import annotations
++
++import base64
++import binascii
++import json
++
++
++class BadPageToken(ValueError):
++    pass
++
++
++def encode_page_token(last_id: int) -> str:
++    raw = json.dumps({"after": last_id}, separators=(",", ":")).encode()
++    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
++
++
++def decode_page_token(token: str) -> int:
++    padded = token + "=" * (-len(token) % 4)
++    try:
++        data = json.loads(base64.urlsafe_b64decode(padded.encode()))
++        return int(data["after"])
++    except (binascii.Error, UnicodeDecodeError, ValueError, KeyError, TypeError) as exc:
++        raise BadPageToken(token) from exc
+diff --git a/tracker/services/comments.py b/tracker/services/comments.py
+--- a/tracker/services/comments.py
++++ b/tracker/services/comments.py
+@@ -7,12 +7,14 @@
+ 
+ from ..config import Settings
+ from ..db.repos import Comment, CommentRepo, IssueRepo, Project, User
++from ..pagination import encode_page_token
+ from .errors import Invalid, NotFound
+ from .events import EventBus
+ from .tx import transactional
+ 
+ MENTION = re.compile(r"(?<![\w@])@([a-z][a-z0-9-]{1,30})", re.I)
+ LINK = re.compile(r"\bhttps?://", re.I)
++ORDERS = ("asc", "desc")
+ 
+ 
+ class CommentService:
+@@ -52,11 +54,20 @@
+             })
+         return comment
+ 
+-    def list_for_issue(self, project: Project, number: int, role: str) -> list[Comment]:
++    def list_page(self, project: Project, number: int, role: str, after: int | None, limit: int,
++                  order: str = "asc") -> tuple[list[Comment], str | None]:
++        """One page of comments, and the token for the next page (None on the last page)."""
++        if order not in ORDERS:
++            raise Invalid(f"order must be one of {', '.join(ORDERS)}")
+         issue = self._issues.get_by_number(project.id, number)
+         if issue is None:
+             raise NotFound(f"no issue {project.key}-{number}")
+-        return self._comments.list_for_issue(issue.id, include_held=role == "maintainer")
++        # Fetch one extra row: if it's there, there is another page.
++        rows = self._comments.list_page(issue.id, include_held=role == "maintainer", after_id=after,
++                                        limit=limit + 1, order=order)
++        has_more = len(rows) > limit
++        next_token = encode_page_token(rows[-1].id) if has_more else None
++        return rows[:limit], next_token
+ 
+     def _moderation_state(self, project: Project, role: str, text: str) -> str:
+         mode = project.moderation or self._settings.moderation
