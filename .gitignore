@@ -7,3 +7,6 @@ out/
 repro-out/
 *.db
 *.sqlite
+
+# macOS Finder files
+.DS_Store
