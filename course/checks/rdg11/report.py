@@ -1,7 +1,7 @@
 """Write RDG-11/REVIEW-REPORT.md for your reviewer: when the plan and the review were committed, and
 which of your comments land on a curator issue.
 
-python run.py submit runs this. Run it yourself with: uv run --project checks python checks/rdg11/report.py
+python run.py submit runs this. Run it yourself with: uv run --project course/checks python course/checks/rdg11/report.py
 It isn't a score. Issue numbers refer to the curator's list, which you see after submitting.
 """
 

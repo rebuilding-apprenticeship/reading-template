@@ -1,6 +1,6 @@
 """Write RDG-04/TRACE-REPORT.md for your reviewer: how much of the reference path your trace covers.
 
-python run.py submit runs this. Run it yourself with: uv run --project checks python checks/rdg04/report.py
+python run.py submit runs this. Run it yourself with: uv run --project course/checks python course/checks/rdg04/report.py
 """
 
 from __future__ import annotations

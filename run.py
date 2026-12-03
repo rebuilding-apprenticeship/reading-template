@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent
+COURSE = REPO / "course"  # the programme's briefs, checks and the reading protocol
 TRACK = "RDG"
 
 HELP = """Usage: python run.py <command>
@@ -88,7 +89,7 @@ def call(cmd: list[str], cwd: Path = REPO, env: dict | None = None) -> int:
 
 def in_checks(*args: str, cwd: Path = REPO) -> int:
     """Run a command with the checks' Python environment."""
-    return call([uv(), "run", "--project", str(REPO / "checks"), "--quiet", *args], cwd=cwd)
+    return call([uv(), "run", "--project", str(COURSE / "checks"), "--quiet", *args], cwd=cwd)
 
 
 def pytest_here(cwd: Path) -> int:
@@ -124,8 +125,8 @@ def exercise(args: list[str]) -> tuple[str, list[str]]:
         if not re.fullmatch(rf"{TRACK.lower()}-\d\d", branch):
             sys.exit(f"Say which exercise, e.g. python run.py check {TRACK}-01 (you're on branch '{branch}').")
         ex, rest = branch.upper(), args
-    if not (REPO / "briefs" / f"{ex}.md").exists():
-        sys.exit(f"No exercise called {ex}. See briefs/.")
+    if not (COURSE / "briefs" / f"{ex}.md").exists():
+        sys.exit(f"No exercise called {ex}. See course/briefs/.")
     return ex, rest
 
 
@@ -135,7 +136,7 @@ def started() -> list[str]:
 
 
 def checks_dir(ex: str) -> Path:
-    return REPO / "checks" / ex.lower().replace("-", "")
+    return COURSE / "checks" / ex.lower().replace("-", "")
 
 
 def variant_of(ex: str) -> str:
@@ -149,7 +150,7 @@ def variant_of(ex: str) -> str:
 
 
 def cmd_setup(args: list[str]) -> int:
-    if call([uv(), "sync", "--project", "checks", "--quiet"]) != 0:
+    if call([uv(), "sync", "--project", "course/checks", "--quiet"]) != 0:
         return fail("Installing the checks' tools failed. Run `python run.py doctor` to see what's missing.")
     say(f"Ready. Next: python run.py start {TRACK}-01 --variant py   (or --variant ts)")
     return 0
@@ -186,7 +187,7 @@ def cmd_start(args: list[str]) -> int:
             text = (REPO / template).read_text()
             (REPO / dest).write_text(text.replace("<function>", fn) if fn else text)
             say(f"Created {dest}")
-    say(f"\nVariant: {variant} (material in {ex}/{variant}/)\nBrief:   briefs/{ex}.md\n"
+    say(f"\nVariant: {variant} (material in {ex}/{variant}/)\nBrief:   course/briefs/{ex}.md\n"
         f"When you're ready: python run.py check {ex}")
     return 0
 
@@ -244,7 +245,7 @@ def cmd_run(args: list[str]) -> int:
         if mode == "demo":
             demo = here / "demo" / f"race_demo.{v}"
             if not demo.exists():
-                return fail(f"No RDG-07/{v}/demo/{demo.name} yet. It's optional; see briefs/RDG-07.md.")
+                return fail(f"No RDG-07/{v}/demo/{demo.name} yet. It's optional; see course/briefs/RDG-07.md.")
             return call([sys.executable, "demo/race_demo.py"], cwd=here, env={"PYTHONPATH": "."}) if py else ts("demo/race_demo.ts", cwd=here)
         return fail("Say tests, stress or demo: python run.py run RDG-07 stress")
     if ex == "RDG-08":
@@ -315,7 +316,7 @@ def cmd_check_all(args: list[str]) -> int:
 
 
 def cmd_check_ci(args: list[str]) -> int:
-    return in_checks("python", "checks/harness/ci.py")
+    return in_checks("python", "course/checks/harness/ci.py")
 
 
 def cmd_hooks(args: list[str]) -> int:
@@ -379,7 +380,7 @@ def cmd_doctor(args: list[str]) -> int:
     row(sys.version_info >= (3, 11), f"Python {sys.version.split()[0]}", "Install Python 3.11 or newer.")
     row(shutil.which("git") is not None, "git", "Install git: https://git-scm.com/downloads")
     row(shutil.which("uv") is not None, "uv", "Install uv: https://docs.astral.sh/uv/getting-started/installation/")
-    row((REPO / "checks" / ".venv").exists(), "the checks' tools are installed", "Run: python run.py setup")
+    row((COURSE / "checks" / ".venv").exists(), "the checks' tools are installed", "Run: python run.py setup")
     major = version(["node", "--version"], r"v(\d+)") if shutil.which("node") else None
     need_node = "ts" in variants
     row(major is not None and major >= 22 or (None if not need_node else False),

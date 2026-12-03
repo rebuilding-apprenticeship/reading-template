@@ -35,6 +35,19 @@ python run.py check                       # run the checks of the exercise you'r
 python run.py submit                      # commit, push, and print the pull-request link
 ```
 
+## Where your work goes
+
+| Yours to write and edit | |
+|---|---|
+| `RDG-01/READING-lru.md`, `RDG-02/SPEC.md` and the rest | your write-ups, in each exercise's folder. `python run.py start` creates them from the templates next to them |
+| tests and scripts the brief asks for | in the exercise's material, where the brief says (RDG-03's reproduction scripts go in `RDG-03/py/repro/`, say) |
+
+| Leave alone | |
+|---|---|
+| the rest of each `RDG-xx/` folder | the code you read and the templates. Read it; don't change it |
+| `course/` | the programme's part: the briefs, the checks, and `READING-TEMPLATE.md`, the reading protocol every exercise uses. If something here looks wrong, ask; don't change it |
+| `run.py`, `.programme/` | the commands, and what `python run.py update` uses |
+
 `python run.py` on its own lists every command.
 
 ## Keeping up to date
@@ -45,18 +58,18 @@ Now and then the programme fixes a check or clarifies a brief. `python run.py do
 
 | Week | Exercise | Brief |
 |---|---|---|
-| 2 | RDG-01 · Explain a function | [briefs/RDG-01.md](briefs/RDG-01.md) |
-| 3 | RDG-02 · Reading tests to infer intended behaviour | [briefs/RDG-02.md](briefs/RDG-02.md) |
-| 4 | RDG-03 · Reading logs and stack traces | [briefs/RDG-03.md](briefs/RDG-03.md) |
-| 5 | RDG-04 · Tracing a request through an unfamiliar codebase | [briefs/RDG-04.md](briefs/RDG-04.md) |
-| 6 | RDG-05 · Reading a diff: a simulated PR review | [briefs/RDG-05.md](briefs/RDG-05.md) |
-| 7 | RDG-06 · Plausible but subtly wrong: reading agent-generated code | [briefs/RDG-06.md](briefs/RDG-06.md) |
-| 8 | RDG-07 · Reading a concurrency-heavy module | [briefs/RDG-07.md](briefs/RDG-07.md) |
-| 9 | RDG-08 · Legacy and obfuscated code | [briefs/RDG-08.md](briefs/RDG-08.md) |
-| 10 | RDG-09 · Reading in an unfamiliar language | [briefs/RDG-09.md](briefs/RDG-09.md) |
-| 11 | RDG-10 · Explain it to a PM | [briefs/RDG-10.md](briefs/RDG-10.md) |
-| 12–13 | RDG-11 · Reviewing an agent-built feature at scale | [briefs/RDG-11.md](briefs/RDG-11.md) |
-| 14 | RDG-12 ★ · Live explain-back on an unseen codebase (gate) | [briefs/RDG-12.md](briefs/RDG-12.md) |
+| 2 | RDG-01 · Explain a function | [course/briefs/RDG-01.md](course/briefs/RDG-01.md) |
+| 3 | RDG-02 · Reading tests to infer intended behaviour | [course/briefs/RDG-02.md](course/briefs/RDG-02.md) |
+| 4 | RDG-03 · Reading logs and stack traces | [course/briefs/RDG-03.md](course/briefs/RDG-03.md) |
+| 5 | RDG-04 · Tracing a request through an unfamiliar codebase | [course/briefs/RDG-04.md](course/briefs/RDG-04.md) |
+| 6 | RDG-05 · Reading a diff: a simulated PR review | [course/briefs/RDG-05.md](course/briefs/RDG-05.md) |
+| 7 | RDG-06 · Plausible but subtly wrong: reading agent-generated code | [course/briefs/RDG-06.md](course/briefs/RDG-06.md) |
+| 8 | RDG-07 · Reading a concurrency-heavy module | [course/briefs/RDG-07.md](course/briefs/RDG-07.md) |
+| 9 | RDG-08 · Legacy and obfuscated code | [course/briefs/RDG-08.md](course/briefs/RDG-08.md) |
+| 10 | RDG-09 · Reading in an unfamiliar language | [course/briefs/RDG-09.md](course/briefs/RDG-09.md) |
+| 11 | RDG-10 · Explain it to a PM | [course/briefs/RDG-10.md](course/briefs/RDG-10.md) |
+| 12–13 | RDG-11 · Reviewing an agent-built feature at scale | [course/briefs/RDG-11.md](course/briefs/RDG-11.md) |
+| 14 | RDG-12 ★ · Live explain-back on an unseen codebase (gate) | [course/briefs/RDG-12.md](course/briefs/RDG-12.md) |
 
 RDG-12 is the track's gate: a live session on a codebase you haven't seen. It isn't in this repository; `RDG-12/PREPARATION.md` says how to get ready.
 
@@ -65,4 +78,4 @@ RDG-12 is the track's gate: a live session on a codebase you haven't seen. It is
 - **AI is off for reading and explaining.** Nobody checks. The track exists to make you the person who can tell whether an agent's summary of some code is right, and using an agent here skips exactly that.
 - **Some material is closed until you've done a step.** RDG-02's implementation sits in `impl/` because its tests need it. Don't open it until the brief says. Notes on planted bugs and incident write-ups are revealed on the website after you mark an exercise submitted.
 - **The checks are the floor, not the grade.** Each brief says what the checks can't judge. Your reviewer covers it.
-- **Don't edit `checks/` or the material.** If you think a check is wrong, say so in your pull request, or use **Flag** on the exercise page of the website.
+- **Don't edit `course/` or the material.** If you think a check is wrong, say so in your pull request, or use **Flag** on the exercise page of the website.

@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]  # course/checks/harness/ -> the repository
 
 
 # Most exercises ship py and ts material. RDG-09 is read in a language you don't use: go or java.

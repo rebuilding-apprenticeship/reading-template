@@ -16,7 +16,7 @@ An agent was given this ticket:
 
 It produced the code in `RDG-06/<variant>/crmsync/` (about 400 lines across six files) and the tests next to it. The tests pass.
 
-1. Do the full reading protocol (`READING-TEMPLATE.md`): orient, follow the data, find the state, find the failure points, what you'd test.
+1. Do the full reading protocol (`course/READING-TEMPLATE.md`): orient, follow the data, find the state, find the failure points, what you'd test.
 2. List every way the code does **not** meet the ticket, or meets it only on the happy path.
 3. For each issue, rate its severity (high, medium or low) and write the test that would expose it. Write real tests for your **top three** at least. They should fail against this code: that is the point.
 4. Answer: if this had been merged, what is the first thing that would have gone wrong in production, and when?
@@ -54,7 +54,7 @@ Run `python run.py check RDG-06`. The checks:
 4. find at least three tests in your file, each naming an issue from your table;
 5. run your tests against the generated code, where each must **fail**, and against a **corrected build** of it, where each must **pass**. A test that fails against both is flagged as probably wrong: it tests something the ticket doesn't ask for, or it has a bug of its own.
 
-The corrected build ships inside `checks/rdg06/`, encoded so you don't read it by accident. Don't decode it before you submit; it is the answer.
+The corrected build ships inside `course/checks/rdg06/`, encoded so you don't read it by accident. Don't decode it before you submit; it is the answer.
 
 ## What they can't judge
 

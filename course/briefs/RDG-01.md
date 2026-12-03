@@ -23,7 +23,7 @@ For each, write:
 - **Three inputs** chosen to show its behaviour at its edges, with your predicted output for each. Then run them through the scratch harness and record what actually happened.
 - **One surprise**: something it does that its name or docstring doesn't tell you.
 
-Use passes 1, 3 and 4 of the reading protocol (Orient, State, Failure points & assumptions). `READING-TEMPLATE.md` describes all five passes; the per-function template has the ones this exercise needs.
+Use passes 1, 3 and 4 of the reading protocol (Orient, State, Failure points & assumptions). `course/READING-TEMPLATE.md` describes all five passes; the per-function template has the ones this exercise needs.
 
 Read the code, not just the comments. Comments can be wrong.
 

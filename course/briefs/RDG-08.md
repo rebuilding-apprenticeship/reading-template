@@ -55,7 +55,7 @@ Run `python run.py check RDG-08`. The checks:
 4. run your cases: each must have an expected output and pass on the code as shipped;
 5. run your cases against **ten mutants** of the code, each a copy with one rule changed a little (a boundary moved, a branch dropped, a constant changed). Your cases must fail against at least **6 of 10**. A mutant your cases don't catch is a rule they don't pin down. The checks tell you how many survived, not which.
 
-The mutants ship inside `checks/rdg08/`, encoded so you don't read them by accident. Don't decode them before you submit.
+The mutants ship inside `course/checks/rdg08/`, encoded so you don't read them by accident. Don't decode them before you submit.
 
 ## What they can't judge
 
