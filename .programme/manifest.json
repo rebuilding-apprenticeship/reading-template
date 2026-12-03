@@ -1,6 +1,6 @@
 {
  "template": "rebuilding-apprenticeship/reading-template",
- "version": "1e189be6742b",
+ "version": "2762d70dbf87",
  "files": {
   ".devcontainer/devcontainer.json": "ab4a69d5bf3838afb184e523750a07aba2aea98f505909c6bf800f9b063a1bf0",
   ".devcontainer/setup.sh": "46d5afa8b27d2eba8cab396db17a37a417f26113d8b96e64fff8fa9b86d9be3f",
@@ -8,8 +8,8 @@
   ".github/workflows/checks.yml": "e6e0f139ba65adfd7be5e6873c03e9b3a9976290addb77db6cb8c0c4e94578a0",
   ".gitignore": "1093e9b272a5643d852919e32f9f356f451005dec38df479c6ce2479a65c608e",
   ".programme/update.py": "01f36510847d7ab05f611de329f8baafdae7b988635263885d22eae225583b36",
-  "LICENSE": "a6cd2334f9f18d8951ab0a238c2a18b2b19289125dcab07949fc8a5f7bb5f5f5",
-  "LICENSE-CONTENT.md": "84c6e794187569e9afb556ef7e8f9cf7e97ae6acb16c0b2cc8cd0fb8893f8091",
+  "LICENSE": "99076fe6bbd3115a2a4c84adfba0dc071e4f7d681e6d1d6b33c0875fca944364",
+  "LICENSE-CONTENT.md": "a19519a00bdd9e756c0cf42249b1cb52f4949b8d06988b7841492657ca934606",
   "RDG-01/READING-function-template.md": "1aff1295362421487c9814e4b4fadb40fa09c337a7325c1660cf05f936fcb7f0",
   "RDG-01/py/config_tokenizer.py": "308a8f05099e93948d347caf3a7bce0edaf7758114a1ad0b317e01158f37c2f4",
   "RDG-01/py/lru_cache.py": "ec8964c8c9c1b8bf2315dfd18f9ecfd1cc58d3460f720f521c89acbdf043f7a9",
